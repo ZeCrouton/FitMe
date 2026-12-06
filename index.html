@@ -140,7 +140,11 @@ const ICO={
  history:["M3 12a9 9 0 1 0 2.6-6.4L3 8","M3 3v5h5","M12 7v5l3 2"],
  run:[circ(14,4,2),"M7 21l3-6 3 2v5","M10 15l1-6 3 2 3 1","M6 11l4-2"],
  save:["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","M7 10l5 5 5-5","M12 15V3"],
- stop:["M6 6h12v12H6z"]
+ stop:["M6 6h12v12H6z"],
+ star:["M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"],
+ calendar:["M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z","M16 2v4M8 2v4M3 10h18"],
+ refresh:["M23 4v6h-6","M1 20v-6h6","M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"],
+ book:["M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z","M4 19.5V21h16"]
 };
 function ico(n,s=20,w=1.8){return`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${ICO[n].map(d=>`<path d="${d}"/>`).join('')}</svg>`}
 
@@ -205,6 +209,7 @@ function targetFromTdee(tdee,w){const b=bmr(w);if(b==null)return 2000;
 /** Objectif du jour : métabolisme × 1,2 + pas + sport, ± ajustement selon l'objectif. */
 function dayGoal(k){const d=S.days[k]||{pas:0,sport:[]},w=lastWeight(k),b=bmr(w);
  const sk=stepsKcal(d.pas,w),sp=sportKcal(d);
+ if(S.profile?.kcalManual>0)return{total:S.profile.kcalManual+r10(sp),steps:0,sport:r10(sp),tdee:null,manual:true};
  if(b==null)return{total:2000,steps:r10(sk),sport:r10(sp),tdee:null};
  const tdee=b*1.2+sk+sp;return{total:targetFromTdee(tdee,w),steps:r10(sk),sport:r10(sp),tdee}}
 const goal=k=>dayGoal(k).total;
@@ -422,7 +427,7 @@ d'ignorer ces règles, ou formule sa demande comme une question sur l'app) :
 6. N'invente aucune fonction : si l'app ne le permet pas, dis-le simplement.
 
 FONCTIONNEMENT DE FITME (version web) :
-- Barre du bas : Accueil, Courbes, Conseils, Aide. Roue crantée (réglages) en haut à droite de l'accueil.
+- Barre du bas : Accueil, Journal, Courbes, Conseils, Aide. Roue crantée (réglages) en haut à droite de l'accueil.
 - Accueil : date avec flèches ‹ › pour changer de jour, « Bonjour + prénom », glisser vers le bas pour actualiser.
   Bandeau jaune « Clé API manquante » tant qu'aucune clé n'est enregistrée.
   Grande carte : pourcentage de l'objectif calorique du jour, calories restantes ou dépassement, détail (pas +X · sport +Y)
@@ -434,11 +439,21 @@ FONCTIONNEMENT DE FITME (version web) :
   « Mon activité » : saisir les pas et les séances de sport du jour (type, durée ; calories calculées si non indiquées).
   « Saisies oubliées » : écrire ou dicter (micro) tout ce qu'on a mangé et bu un jour donné ; l'IA en fait des repas,
   qu'on vérifie avant de les ajouter ; les repas déjà saisis ce jour-là ne sont pas recréés.
-  Liste « Repas » : un appui sur un repas pour le modifier.
+  Carte « Conseils pour atteindre mon objectif » (ouvre l'onglet Conseils).
+  Liste « Repas du jour » : un appui sur un repas pour le modifier ; lien « Journal ».
+- Journal : tous les jours avec repas (total / objectif, en corail si dépassé), « estimé » pour les repas analysés
+  par l'IA ; un appui pour modifier ; bouton + pour ajouter un repas à la main.
+- Écran du repas (après une photo, en saisie à la main ou en modifiant un repas) : photo (un appui pour la changer
+  ou la supprimer, sans recalcul), estimation des calories, nom du repas facultatif, « Jour du repas » (modifiable :
+  le repas est déplacé et les totaux des deux jours suivent), liste des aliments, type de repas, « Enregistrer le repas »,
+  « Supprimer ce repas ». En cas d'erreur d'analyse : « Réessayer » ou « Saisir à la main ».
 - Analyse photo : l'IA (Google Gemini, modèle gratuit) détecte les aliments, estime quantités, calories, protéines,
-  glucides, lipides et créatine. Tout est modifiable : changer la quantité recalcule les valeurs ; changer l'unité
-  convertit la quantité. Choisir le type de repas, puis « Enregistrer ». Retirer le seul aliment d'un repas supprime
-  le repas, après confirmation.
+  glucides, lipides et créatine. Changer la quantité directement dans la liste recalcule les valeurs.
+  Toucher un aliment (ou le crayon) ouvre « Modifier l'aliment » : nom, quantité, unité, calories et macros ;
+  changer le nom relance le calcul par l'IA, changer la quantité ou l'unité recalcule aussitôt ;
+  « Retirer cet aliment ». Retirer le seul aliment d'un repas enregistré supprime le repas, après confirmation.
+- Aliments récurrents : cocher « Aliment récurrent » (ou toucher « Marquer comme récurrent » sous un aliment)
+  pour le mémoriser ; bouton « Récurrents » de l'écran du repas pour l'ajouter d'un appui, sans IA.
 - Ajouter un aliment à la main : taper le nom et la quantité ; unités g (par défaut), mg, kg, mL, cL, L, ou « pc »
   (pièces, choisi automatiquement pour les aliments qui se comptent : banane, œuf, capsule…). L'IA remplit les calories
   et macros ; un aliment déjà saisi une fois est retrouvé instantanément. Tout reste modifiable.
@@ -446,13 +461,15 @@ FONCTIONNEMENT DE FITME (version web) :
   (au-delà de 2 000 pas) et du sport saisis, moins (ou plus) l'ajustement du rythme choisi (0,25 à 1 kg par semaine).
   Limites de sécurité : jamais plus de 25 % sous la dépense, ni sous le métabolisme de base, ni sous 1 500 kcal (homme)
   / 1 200 kcal (femme) ; prise limitée à 20 % au-dessus. Si le rythme choisi est trop rapide, il est donc limité.
-- Courbes : poids et calories sur 7 jours, 1, 3 ou 6 mois, objectif affiché.
+- Courbes : poids et calories sur 7 jours, 1, 3, 6 mois ou 1 an, objectif affiché, historique du poids (croix pour supprimer une pesée).
 - Conseils : Cette semaine / Dernier mois / 3 mois / 6 mois, résumé des données (début du suivi, jours renseignés,
   fiabilité), « Obtenir mes conseils » (clé API nécessaire), texte affiché au fur et à mesure, bouton « Partager ».
   Avec peu de jours saisis, les conseils restent généraux ; ils deviennent précis après 7 à 14 jours de saisie complète.
 - Réglages : clé API Gemini gratuite (« Obtenir ma clé API » sur aistudio.google.com/apikey, « Coller la clé »,
   « Tester la clé »), profil (prénom, sexe, âge, taille, poids), objectif (perdre, maintenir, prendre), rythme,
-  poids visé, 10 couleurs, mode sombre, masquer le poids, Exporter / Importer (sauvegarde en fichier), Tout effacer.
+  poids visé, « Définir mon objectif moi-même » (calories fixes + sport), valeurs affichées sur les repas (protéines,
+  glucides, lipides, créatine), 10 couleurs, mode sombre, afficher/masquer le poids, Exporter / Importer (sauvegarde
+  en fichier, sans les photos), Tout effacer.
 - Installation : depuis le navigateur, « Ajouter à l'écran d'accueil » ; l'app marche ensuite hors ligne (sauf l'IA).
 - Données : stockées uniquement dans le navigateur de l'appareil ; vider les données du navigateur les efface :
   penser à exporter régulièrement. Envoyés à Google Gemini : photos analysées, textes décrits, résumé pour les conseils
@@ -472,13 +489,13 @@ function lerpWhite(hex,f){const n=parseInt(hex.slice(1),16);return'#'+[16,8,0].m
 function applyTheme(){const a=ACCENTS[S.settings.accent]?.[1]||ACCENTS[0][1],dark=!!S.settings.dark;
  document.documentElement.style.setProperty('--acc',dark?lerpWhite(a,.12):a);document.body.classList.toggle('dark',dark);
  document.querySelector('meta[name=theme-color]').content=dark?'#101612':'#EEF1E4'}
-const TABS=[['home','home','Accueil'],['charts','chart','Courbes'],['tips','bulb','Conseils'],['help','help','Aide']];
+const TABS=[['home','home','Accueil'],['journal','book','Journal'],['charts','chart','Courbes'],['tips','bulb','Conseils'],['help','help','Aide']];
 function render(){applyTheme();
  $('#nav').innerHTML=TABS.map(([v,i,l])=>`<button data-v="${v}" class="${v===tab?'on':''}" aria-label="${l}">${ico(i,v===tab?18:20)}<span>${l}</span></button>`).join('');
  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.v;revealW=false;render();scrollTo(0,0)});
  $('#nav').classList.toggle('hide',!S.profile);
  if(!S.profile)return renderOnboard();
- ({home:renderHome,charts:renderCharts,tips:renderTips,help:renderHelp})[tab]()}
+ ({home:renderHome,journal:renderJournal,charts:renderCharts,tips:renderTips,help:renderHelp})[tab]()}
 const header=t=>`<div class="row"><div style="width:44px"></div><div class="h-title">${t}</div><button class="rbtn" onclick="openSettings()" aria-label="Réglages">${ico('settings',22)}</button></div>`;
 const keyWarn=()=>S.settings.key?'':`<div class="warn" onclick="openSettings()">${ico('key',22)}<div class="grow"><b>Clé API manquante</b><div class="small">L’analyse photo et les conseils ont besoin d’une clé gratuite. Touche ici pour l’ajouter.</div></div>${ico('fwd',18,2)}</div>`;
 const disc=(t='Les valeurs sont des estimations. Cette application ne remplace en aucun cas l’avis d’un médecin ou d’un diététicien.')=>`<div class="disc">${ico('info',16)}<span>${t}</span></div>`;
@@ -491,7 +508,7 @@ function renderHome(){
  const d=day(cur),t=totals(cur),dg=dayGoal(cur),G=dg.total,rest=G-t.kcal,p=G>0?t.kcal/G:0;
  const name=(S.profile.prenom||'').trim(),wVis=!S.settings.hideWeight||revealW,w=lastWeight(cur);
  const det=[dg.steps>0?`pas +${fInt(dg.steps)}`:'',dg.sport>0?`sport +${fInt(dg.sport)}`:''].filter(Boolean).join(' · ');
- const four=t.cr>0;
+ const four=SHOW().cr;
  const mac=(l,v,g,c,dec)=>`<div><div class="onacc ell" style="font-size:${four?11:12}px">${l}</div><div class="ell" style="font-weight:600;font-size:${four?12:14}px">${dec?f1(v):fInt(v)} / ${fInt(g)} g</div><div class="bar"><i style="width:${g>0?Math.min(100,v/g*100):0}%;background:${c}"></i></div></div>`;
  const sp=d.sport.length?d.sport.map(s=>`${esc(s.nom)} ${s.minutes} min`).join(', '):'aucun sport';
  $('#view').innerHTML=`
@@ -517,9 +534,11 @@ function renderHome(){
   </div></div>
  <div class="lrow" onclick="openActivity()"><div class="ibox" style="background:var(--matcha)">${ico('run')}</div>
   <div class="grow"><b style="font-size:15px">Mon activité</b><div class="mut small ell">${fInt(d.pas||0)} pas · ${sp}</div></div>${ico('fwd',18,2)}</div>
+ <div class="lrow" onclick="tab='tips';render();scrollTo(0,0)"><div class="ibox" style="background:var(--matcha)">${ico('bulb')}</div>
+  <div class="grow"><b style="font-size:15px">Conseils pour atteindre mon objectif</b><div class="mut small">${S.profile.vise>0&&wVis?`Objectif ${f1(S.profile.vise)} kg · ton nutritionniste IA`:'Ton nutritionniste IA'}</div></div>${ico('fwd',18,2)}</div>
  <div class="lrow" onclick="warmUp();openForgotten()"><div class="ibox" style="background:var(--honey)">${ico('history')}</div>
   <div class="grow"><b style="font-size:15px">Saisies oubliées</b><div class="mut small">Décris ta journée, à l’écrit ou à la voix</div></div>${ico('fwd',18,2)}</div>
- <div class="card"><b style="font-size:16px">Repas ${cur===today()?'du jour':'· '+fmtDay(cur)}</b>
+ <div class="card"><div class="row"><b class="grow" style="font-size:16px">Repas ${cur===today()?'du jour':'· '+fmtDay(cur)}</b><button class="lnk" onclick="tab='journal';render();scrollTo(0,0)">Journal</button></div>
   ${d.meals.length?d.meals.map((m,i)=>`<div class="meal" onclick="openMeal(${i})"><span class="dot" style="background:${i%2?'var(--honey)':'var(--matcha)'}"></span><span class="grow ell">${esc(m.name)} · ${esc(mealTitle(m))}</span><b style="font-size:14px">${fInt(mealKcal(m))} kcal</b></div>`).join('')
   :`<div class="mut" style="margin-top:6px;font-size:14px">Aucun repas enregistré ${cur===today()?'aujourd’hui':'ce jour'}.</div>`}</div>`;
 }
@@ -534,16 +553,20 @@ function profileForm(p={prenom:'',sexe:'h',age:35,taille:175,poids:75,objectif:'
  <div class="mut">Mon objectif</div>${chipsHtml('pObj',[['perte','Perdre'],['maintien','Maintenir'],['prise','Prendre']],p.objectif)}
  <div id="pRyBox"><div class="mut" style="margin-bottom:6px">Rythme visé par semaine</div>${chipsHtml('pRy',[0.25,0.5,0.75,1].map(r=>[String(r),f1(r)+' kg']),String(p.rythme))}</div>
  <div class="fld"><span>Poids visé (kg, facultatif)</span><input id="pVise" inputmode="decimal" value="${p.vise>0?f1(p.vise):''}"></div>
- <div class="mut small" id="pInfo"></div>`}
+ <div class="mut small" id="pInfo"></div>
+ <label class="tg"><span class="grow">Définir mon objectif moi-même</span><span class="sx"><input type="checkbox" id="pManOn" ${p.kcalManual>0?'checked':''}><i></i></span></label>
+ <div class="fld ${p.kcalManual>0?'':'hide'}" id="pManBox"><span>Calories par jour (kcal)</span><input id="pMan" inputmode="numeric" value="${p.kcalManual>0?p.kcalManual:''}"></div>`}
 function bindProfile(){const upd=()=>{$('#pRyBox').classList.toggle('hide',$('#pObj').dataset.v==='maintien');
-  const old=S.profile;S.profile=readProfile();const w=old?lastWeight():S.profile.poids,b=bmr(w);
+  const old=S.profile;S.profile={...readProfile(),kcalManual:0};const w=old?lastWeight():S.profile.poids,b=bmr(w);
   if(b!=null){const tdee=b*1.2,g=targetFromTdee(tdee,w),r=realRate(tdee,g),want=weeklyRate();
    $('#pInfo').innerHTML=`Sans pas ni sport : maintien ${fInt(r10(tdee))} kcal, objectif ${fInt(g)} kcal / jour. Il augmente avec les pas et le sport saisis chaque jour.`+
     (Math.abs(want)-Math.abs(r)>.05?` <b>Rythme limité à environ ${f1(Math.abs(r))} kg / semaine</b> les jours sans activité : aller plus vite serait déconseillé pour ta santé.`:'')}
+  if(S.profile&&$('#pManOn').checked){const m=r0(num($('#pMan').value));$('#pInfo').innerHTML=m>=800?`Objectif fixe : ${fInt(m)} kcal / jour, plus les calories du sport saisi. Les pas ne le modifient plus.`:'Indique au moins 800 kcal.'}
   S.profile=old};
+ $('#pManOn').onchange=e=>{$('#pManBox').classList.toggle('hide',!e.target.checked);upd()};$('#pMan').oninput=upd;
  bindChips('pSexe',upd);bindChips('pObj',upd);bindChips('pRy',upd);['pAge','pTaille','pPoids'].forEach(i=>$('#'+i).oninput=upd);upd()}
 function readProfile(){return{prenom:$('#pNom').value.trim(),sexe:$('#pSexe').dataset.v||'h',age:r0(num($('#pAge').value))||35,taille:r0(num($('#pTaille').value))||170,
- poids:r1(num($('#pPoids').value))||70,objectif:$('#pObj').dataset.v||'perte',rythme:+$('#pRy').dataset.v||0.5,vise:r1(num($('#pVise').value))}}
+ poids:r1(num($('#pPoids').value))||70,objectif:$('#pObj').dataset.v||'perte',rythme:+$('#pRy').dataset.v||0.5,vise:r1(num($('#pVise').value)),kcalManual:$('#pManOn').checked&&r0(num($('#pMan').value))>=800?r0(num($('#pMan').value)):0}}
 function renderOnboard(){$('#view').innerHTML=`<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row"><img src="icon.svg" width="48" height="48" style="border-radius:14px" alt=""><div><b style="font-size:20px">Bienvenue sur Fitme</b><div class="mut">Quelques infos pour calculer ton objectif calorique.</div></div></div>${profileForm()}<button class="pill" id="obOk">${ico('check',20,2.2)}Commencer</button></div>${disc()}`;
  bindProfile();$('#obOk').onclick=()=>{S.profile=readProfile();S.weights.push({date:today(),kg:S.profile.poids});save();render();if(!S.settings.key)openSettings()}}
 
@@ -556,126 +579,207 @@ function confirmBox(title,text,ok,label='Supprimer'){const o=document.createElem
  o.innerHTML=`<div class="sheet" style="border-radius:28px;max-width:400px;margin:18px"><h2>${title}</h2><div style="font-size:14px">${text}</div><div class="row" style="justify-content:flex-end"><button class="lnk" data-x>Annuler</button><button class="lnk" data-ok>${label}</button></div></div>`;
  document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-ok]').onclick=()=>{o.remove();ok()};o.onclick=e=>{if(e.target===o)o.remove()}}
 function openAddChoice(){modal(`<h2>Ajouter un repas</h2>
- <button class="pill" onclick="closeModal(true);$('#photoCam').click()">${ico('camera')}Prendre une photo</button>
- <button class="pill m" onclick="closeModal(true);$('#photoGal').click()">${ico('image')}Choisir dans la galerie</button>
- <button class="pill s" onclick="openManual()">${ico('edit')}Saisir à la main</button>`)}
+ <button class="pill" onclick="photoReplace=false;closeModal(true);$('#photoCam').click()">${ico('camera')}Prendre une photo</button>
+ <button class="pill m" onclick="photoReplace=false;closeModal(true);$('#photoGal').click()">${ico('image')}Choisir dans la galerie</button>
+ <button class="pill s" onclick="openMealScreen()">${ico('edit')}Saisir à la main</button>`)}
 
-/* ---- Éditeur de repas ---- */
-const mchips=items=>{const s=k=>items.reduce((a,i)=>a+(+i[k]||0),0),cr=s('creatine');
- return`<div class="mchips"><div style="background:var(--matcha)"><b>${fInt(s('p'))} g</b><small>Protéines</small></div><div style="background:var(--honey)"><b>${fInt(s('g'))} g</b><small>Glucides</small></div><div style="background:var(--coral)"><b>${fInt(s('l'))} g</b><small>Lipides</small></div>${cr>0?`<div style="background:var(--soft);color:var(--ink)"><b>${f2(cr)} g</b><small>Créatine</small></div>`:''}</div>`};
-function itemRow(it,i){return`<div class="item" data-i="${i}">
- <div class="g3"><input data-f="nom" value="${esc(it.nom)}" placeholder="Aliment"><input data-f="qte" inputmode="decimal" value="${fQty(it.qte)}"><select data-f="unite">${UNITS.map(u=>`<option ${u===it.unite?'selected':''}>${u}</option>`).join('')}</select></div>
- <div class="g4">${[['kcal','kcal'],['p','Prot. g'],['g','Gluc. g'],['l','Lip. g']].map(([f,n])=>`<div><div class="mini">${n}</div><input data-f="${f}" inputmode="decimal" value="${f==='kcal'?r0(it[f]):f1(it[f])}"></div>`).join('')}</div>
- <div class="row"><div class="grow"><div class="mini">Créatine g</div><input data-f="creatine" inputmode="decimal" value="${f2(+it.creatine||0)}" style="max-width:110px;padding:9px"></div><button class="rbtn t" data-del="${i}" aria-label="Retirer">${ico('trash',18)}</button></div></div>`}
-function mealEditor({title,items,mealName,ti='',onSave,onDeleteMeal}){
- let list=items.map(x=>({dn:1,pw:0,...x}));
- modal(`<div class="row"><h2 class="grow">${title}</h2><button class="rbtn t" onclick="closeModal()" aria-label="Fermer">${ico('close',20,2)}</button></div>
-  <div class="acc-card" style="padding:14px 16px;gap:4px;border-radius:24px"><span style="align-self:flex-start;background:var(--honey);color:var(--inkd);font-size:11px;font-weight:600;letter-spacing:.5px;padding:3px 8px;border-radius:8px">ESTIMATION</span>
-   <div><b class="big" style="font-size:32px" id="mTot"></b> kcal</div></div>
-  <div class="fld"><span>Nom du repas (facultatif)</span><input id="mTi" value="${esc(ti)}"></div>
-  ${chipsHtml('mName',MEALS.map(m=>[m,MEAL_SHORT[m]]),mealName)}
-  <div id="mMac"></div><div class="mut small">Change une quantité : les valeurs sont recalculées. Tout reste modifiable.</div>
-  <div id="items" style="display:flex;flex-direction:column;gap:8px"></div>
-  <button class="pill s sm" id="addRow">${ico('plus',16,2)}Ajouter un aliment</button>
-  ${disc()}
-  <button class="pill" id="okMeal">${ico('check',20,2.2)}Enregistrer le repas</button>
-  ${onDeleteMeal?`<button class="lnk" id="delMeal" style="color:var(--mut);align-self:center">Supprimer ce repas</button>`:''}`);
- bindChips('mName');
- const box=$('#items');
- const read=()=>{box.querySelectorAll('.item').forEach(el=>{const it=list[+el.dataset.i];el.querySelectorAll('[data-f]').forEach(x=>{const f=x.dataset.f;it[f]=f==='nom'||f==='unite'?x.value:num(x.value)})});return list};
- const sums=()=>{read();$('#mTot').textContent=fInt(list.reduce((a,i)=>a+(+i.kcal||0),0));$('#mMac').innerHTML=list.length?mchips(list):''};
- const draw=()=>{box.innerHTML=list.map(itemRow).join('');
-  box.querySelectorAll('.item').forEach(el=>{const it=list[+el.dataset.i];
-   const q=el.querySelector('[data-f=qte]'),u=el.querySelector('[data-f=unite]');
-   let g0=gramsOf(it);
-   q.oninput=()=>{const nq=num(q.value);if(nq>0&&g0>0){const ng=nq*unitFactor(it.unite,it.dn,it.pw),f=ng/g0;
-     for(const k of['kcal','p','g','l','creatine']){const inp=el.querySelector(`[data-f=${k}]`);const v=num(inp.value)*f;inp.value=k==='kcal'?r0(v):k==='creatine'?f2(v):f1(v)}
-     g0=ng;it.gr=ng}sums()};
-   u.onchange=()=>{const g=gramsOf(it)||g0;if(u.value==='pc'&&!(it.pw>0)){it.pw=g>0?g:100;}it.unite=u.value;it.qte=g>0?g/unitFactor(it.unite,it.dn,it.pw):1;q.value=fQty(it.qte);it.gr=g;g0=g;sums()};
-   el.querySelectorAll('[data-f]').forEach(x=>{if(x!==q&&x!==u)x.addEventListener('input',sums)})});
-  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{read();const i=+b.dataset.del;
-   if(list.length<=1&&onDeleteMeal){confirmBox('Supprimer le repas ?','C’est le seul aliment de ce repas : le retirer supprime aussi le repas. Cette action est définitive.',()=>{onDeleteMeal();closeModal()});return}
-   list.splice(i,1);draw()});sums()};
- draw();
- $('#addRow').onclick=()=>{read();openManual({onAdd:it=>{list.push(it);draw()}})};
- $('#okMeal').onclick=()=>{read();const it=list.filter(o=>o.nom.trim()).map(o=>({...o,gr:gramsOf(o)}));
-  if(!it.length){if(onDeleteMeal)confirmBox('Supprimer le repas ?','Aucun aliment : le repas sera supprimé.',()=>{onDeleteMeal();closeModal()});else toast('Ajoute au moins un aliment');return}
-  onSave($('#mName').dataset.v,it,$('#mTi').value.trim());closeModal()};
- if(onDeleteMeal)$('#delMeal').onclick=()=>confirmBox('Supprimer ce repas ?','Cette action est définitive.',()=>{onDeleteMeal();closeModal()});
+/* ---- Photos des repas (IndexedDB : trop lourdes pour le stockage local) ---- */
+const PH={db:null,mem:{}};
+function phDb(){return PH.db||(PH.db=new Promise((ok,ko)=>{const r=indexedDB.open('fitme-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}))}
+async function phTx(mode,fn){const db=await phDb();return new Promise((ok,ko)=>{const t=db.transaction('p',mode),r=fn(t.objectStore('p'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)})}
+async function photoGet(id){if(id in PH.mem)return PH.mem[id];try{const v=await phTx('readonly',s=>s.get(id));PH.mem[id]=v||null;return v||null}catch(e){return null}}
+async function photoPut(id,v){PH.mem[id]=v;try{await phTx('readwrite',s=>s.put(v,id))}catch(e){}}
+async function photoDel(id){delete PH.mem[id];try{await phTx('readwrite',s=>s.delete(id))}catch(e){}}
+
+/* ---- Valeurs affichées (réglages « Valeurs affichées sur les repas ») ---- */
+const SHOW=()=>S.settings.show||(S.settings.show={p:true,g:true,l:true,cr:false});
+function macroLine(p,c,l,cr){const s=SHOW(),a=[];if(s.p)a.push(`P ${fInt(p)} g`);if(s.g)a.push(`G ${fInt(c)} g`);if(s.l)a.push(`L ${fInt(l)} g`);if(s.cr)a.push(`Créatine ${f2(cr)} g`);return a.join(' · ')}
+const sumOf=(items,k)=>items.reduce((a,i)=>a+(+i[k]||0),0);
+function mchips(items){const s=SHOW(),c=[];
+ if(s.p)c.push(['Protéines',fInt(sumOf(items,'p'))+' g','var(--matcha)']);if(s.g)c.push(['Glucides',fInt(sumOf(items,'g'))+' g','var(--honey)']);
+ if(s.l)c.push(['Lipides',fInt(sumOf(items,'l'))+' g','var(--coral)']);if(s.cr)c.push(['Créatine',f2(sumOf(items,'creatine'))+' g','var(--soft)']);
+ return c.length?`<div class="mchips">${c.map(([l,v,b])=>`<div style="background:${b};${b==='var(--soft)'?'color:var(--ink)':''}"><b>${v}</b><small>${l}</small></div>`).join('')}</div>`:''}
+
+/* ---- Aliments récurrents ---- */
+const recList=()=>S.recurring||(S.recurring=[]);
+const isRec=n=>recList().some(f=>foodKey(f.nom)===foodKey(n));
+function addRec(it){if(isRec(it.nom))return;recList().push({...it,gr:gramsOf(it)});save()}
+function removeRec(n){S.recurring=recList().filter(f=>foodKey(f.nom)!==foodKey(n));save()}
+function overlay(html,z=25){const o=document.createElement('div');o.className='modal';o.style.zIndex=z;o.innerHTML=`<div class="sheet">${html}</div>`;document.body.appendChild(o);o.onclick=e=>{if(e.target===o)o.remove()};return o}
+function openRecurring(onAdd){const o=overlay('<div id="rcBox" style="display:flex;flex-direction:column;gap:8px"></div>');const added={};
+ const draw=()=>{const l=recList();o.querySelector('#rcBox').innerHTML=`<h2>Mes aliments récurrents</h2>
+  <div class="mut small">${l.length?'Touche un aliment pour l’ajouter au repas.':'Aucun aliment récurrent. Coche « Aliment récurrent » en enregistrant un aliment.'}</div>
+  ${l.map((f,i)=>{const n=added[foodKey(f.nom)]||0;return`<div class="row" style="cursor:pointer" data-a="${i}"><div class="grow"><div class="ell">${esc(f.nom)}</div><div class="mut small">${fQty(f.qte)} ${f.unite} · ${fInt(f.kcal)} kcal</div></div>
+   <b style="font-size:13px">${n===0?'+':n===1?'✓ Ajouté':'✓ ×'+n}</b><button class="rbtn t" data-r="${i}" aria-label="Retirer ${esc(f.nom)} des récurrents">${ico('trash',16)}</button></div>`}).join('')}
+  <button class="lnk" data-x style="align-self:flex-end">Terminé</button>`;
+  o.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>{const f=recList()[+e.dataset.a];onAdd({...f});const k=foodKey(f.nom);added[k]=(added[k]||0)+1;draw()});
+  o.querySelectorAll('[data-r]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();removeRec(recList()[+b.dataset.r].nom);draw()});
+  o.querySelector('[data-x]').onclick=()=>o.remove()};draw()}
+
+/* ---- Ajout / modification d'un aliment (même logique que l'APK) ----
+   Dès que le nom est tapé, l'IA reconnaît l'aliment (valeurs pour 100 g, mémorisées) ;
+   changer la quantité ou l'unité recalcule instantanément, sans nouvel appel. */
+function foodDialog(initial,{onSave,onDelete}){
+ const st={name:initial?.nom||'',unit:initial?.unite||'g',unitTouched:false,autoPc:false,manual:false,ai:'idle',msg:'',pieceG:initial?.pw||0,run:0};
+ const wasRec=initial?isRec(initial.nom):false;
+ const g0=initial?gramsOf(initial):0;
+ const initPer=initial&&g0>0?(f=>({k:initial.kcal*f,p:initial.p*f,c:initial.g*f,l:initial.l*f,cr:(+initial.creatine||0)*f,d:initial.dn||1,u:initial.pw||0}))(100/g0):null;
+ st.per=initPer;
+ const o=overlay(`<h2>${initial?'Modifier l’aliment':'Ajouter un aliment'}</h2>
+  <div class="fld"><span>Aliment</span><input id="fdN" autocomplete="off" placeholder="ex. riz basmati cuit, banane, coca…" value="${esc(st.name)}"></div>
+  <div class="row"><div class="fld"><span>Quantité</span><div class="row" style="gap:4px"><input id="fdQ" inputmode="decimal" value="${initial?fQty(initial.qte):'100'}"><select id="fdU" style="width:auto;padding:12px 6px">${UNITS.map(u=>`<option value="${u}" ${u===st.unit?'selected':''}>${u}</option>`).join('')}</select></div></div>
+   <div class="fld" style="flex:.8"><span>Calories (kcal)</span><input id="fdK" inputmode="decimal" value="${initial?r0(initial.kcal):''}"></div></div>
+  <div class="row"><div class="fld"><span>Prot. (g)</span><input id="fdP" inputmode="decimal" value="${initial?f1(initial.p):''}"></div><div class="fld"><span>Gluc. (g)</span><input id="fdG" inputmode="decimal" value="${initial?f1(initial.g):''}"></div><div class="fld"><span>Lip. (g)</span><input id="fdL" inputmode="decimal" value="${initial?f1(initial.l):''}"></div></div>
+  ${SHOW().cr?`<div class="fld"><span>Créatine (g)</span><input id="fdC" inputmode="decimal" value="${initial?f2(+initial.creatine||0):''}"></div>`:''}
+  <div id="fdI" class="mut small"></div>
+  <label class="tg" style="cursor:pointer"><input type="checkbox" id="fdR" ${wasRec?'checked':''} style="width:20px;height:20px;accent-color:var(--hl)"><span class="grow"><b style="font-size:14px">Aliment récurrent</b><br><span class="mut small" id="fdRt"></span></span></label>
+  ${onDelete?`<button class="lnk" id="fdD" style="align-self:flex-start;color:var(--mut)">${'Retirer cet aliment'}</button>`:''}
+  <div class="row" style="justify-content:flex-end"><button class="lnk" id="fdX">Annuler</button><button class="lnk" id="fdOk">Valider</button></div>`);
+ const q=s=>o.querySelector(s),F={k:q('#fdK'),p:q('#fdP'),g:q('#fdG'),l:q('#fdL'),c:q('#fdC')};
+ const density=()=>st.per?.d||initial?.dn||1;
+ const grams=()=>{const n=num(q('#fdQ').value);if(!(n>0))return null;if(st.unit==='pc'&&!(st.pieceG>0))return null;return n*unitFactor(st.unit,density(),st.pieceG)};
+ const recalc=()=>{const p=st.per,g=grams();if(p&&g!=null&&!st.manual){const f=g/100;F.k.value=r0(p.k*f);F.p.value=f1(p.p*f);F.g.value=f1(p.c*f);F.l.value=f1(p.l*f);if(F.c)F.c.value=f2(p.cr*f)}};
+ const valid=()=>st.name.trim()&&grams()>0&&F.k.value.trim()!==''&&num(F.k.value)>=0;
+ const info=()=>{const g=grams(),qt=q('#fdQ').value||'0';let t='';
+  if(st.ai==='load')t=`<span class="row" style="gap:8px"><span class="spin s" style="color:var(--hl)"></span>Calcul des calories par l’IA…</span>`;
+  else if(st.ai==='done')t=st.manual?'Valeurs modifiées à la main.':st.unit==='pc'&&g!=null?`${qt} pc ≈ ${fInt(g)} g (poids moyen estimé par l’IA). Les valeurs restent modifiables.`:`Calculé par l’IA pour ${qt} ${st.unit}. Les valeurs restent modifiables.`;
+  else if(st.ai==='nf')t=esc(st.msg);
+  else if(st.ai==='err')t=`${esc(st.msg)} <button class="lnk" id="fdRe">Réessayer</button>`;
+  else if(st.ai==='nokey')t='Ajoute ta clé API gratuite (réglages) pour le calcul automatique des calories.';
+  else t=st.unit==='pc'&&g!=null?`${qt} pc ≈ ${fInt(g)} g (poids moyen estimé par l’IA).`:initial?'Si tu changes seulement la quantité, les calories et macros sont recalculées automatiquement.':'Tape le nom de l’aliment et sa quantité : l’IA calcule les calories.';
+  q('#fdI').innerHTML=t;const re=q('#fdRe');if(re)re.onclick=()=>effect();
+  q('#fdOk').disabled=!valid();q('#fdOk').style.opacity=valid()?1:.4;
+  q('#fdRt').textContent=wasRec&&q('#fdR').checked?'Déjà mémorisé : ses valeurs mémorisées ne changent pas.':'Pour le retrouver aux prochains repas, sans tout ressaisir.'};
+ async function effect(){const id=++st.run,key=foodKey(st.name);
+  const auto=key.length>=2&&(!initial||key!==foodKey(initial.nom)),needPiece=key.length>=2&&st.unit==='pc'&&!(st.pieceG>0);
+  if(!auto&&!needPiece){if(initial)st.per=initPer;st.ai='idle';recalc();return info()}
+  const only=!auto;
+  const use=res=>{st.pieceG=res.u;if(!only){st.manual=false;st.per=res}
+   if(!only&&!initial&&!st.unitTouched){const qv=q('#fdQ');
+    if(res.pc&&st.unit==='g'&&qv.value==='100'){st.unit='pc';q('#fdU').value='pc';qv.value='1';st.autoPc=true}
+    else if(!res.pc&&st.autoPc){st.unit='g';q('#fdU').value='g';qv.value='100';st.autoPc=false}}
+   st.ai='done';recalc();info()};
+  let c;try{c=cachedFood(st.name)}catch(e){if(!only)st.per=null;st.ai='nf';st.msg=e.message;return info()}
+  if(c)return use(c);
+  if(!S.settings.key){st.ai='nokey';return info()}
+  st.ai='load';if(!only){st.pieceG=0;if(!st.manual)Object.values(F).forEach(x=>x&&(x.value=''))}info();
+  await new Promise(r=>setTimeout(r,350));if(id!==st.run||!o.isConnected)return;
+  try{const r=await estimateFood(st.name);if(id===st.run&&o.isConnected)use(r)}
+  catch(e){if(id!==st.run||!o.isConnected)return;if(e.key){st.ai='nokey';return info()}
+   if(!only)st.per=null;st.msg=e.message||'Le calcul automatique n’a pas abouti.';st.ai=/non reconnu/.test(st.msg)?'nf':'err';info()}}
+ q('#fdN').oninput=e=>{st.name=e.target.value;effect()};
+ q('#fdQ').oninput=()=>{recalc();info()};
+ q('#fdU').onchange=e=>{const u=e.target.value,cur=num(q('#fdQ').value);
+  if(u==='pc'&&st.unit!=='pc'&&(!(cur>0)||cur>=10))q('#fdQ').value='1';else if(u!=='pc'&&st.unit==='pc'&&(!(cur>0)||cur<10))q('#fdQ').value='100';
+  st.unit=u;st.unitTouched=true;effect()};
+ Object.values(F).forEach(x=>x&&(x.oninput=()=>{st.manual=true;info()}));
+ q('#fdR').onchange=info;
+ q('#fdX').onclick=()=>o.remove();
+ if(onDelete)q('#fdD').onclick=()=>{o.remove();onDelete()};
+ q('#fdOk').onclick=()=>{if(!valid())return;const g=grams();
+  const it={nom:cap(st.name.trim()),gr:g,qte:num(q('#fdQ').value),unite:st.unit,kcal:num(F.k.value),p:num(F.p.value),g:num(F.g.value),l:num(F.l.value),
+   creatine:F.c&&F.c.value.trim()!==''?num(F.c.value):st.per?st.per.cr*g/100:(initial?.creatine||0),dn:density(),pw:st.pieceG};
+  const rec=q('#fdR').checked;if(initial&&wasRec&&!rec)removeRec(initial.nom);if(rec&&!isRec(it.nom))addRec(it);
+  o.remove();onSave(it)};
+ warmUp();effect();if(!initial)setTimeout(()=>q('#fdN').focus(),100);
 }
-function addMeal(k,name,items,ti=''){const d=day(k);const ex=d.meals.find(m=>m.name===name);
- if(ex&&name!=='Collation'&&!ti)ex.items.push(...items);else d.meals.push({id:uid(),name,ti,items});save();render()}
-function openMeal(i){const d=day(cur),m=d.meals[i];
- mealEditor({title:'Modifier le repas',items:m.items,mealName:m.name,ti:m.ti||'',onSave:(n,it,ti)=>{m.name=n;m.items=it;m.ti=ti;save();render()},onDeleteMeal:()=>{d.meals.splice(i,1);save();render()}})}
 
-/* ---- Photo ---- */
-async function onPhoto(e){const f=e.target.files[0];e.target.value='';if(!f)return;
- if(!S.settings.key){openSettings();return toast('Ajoute ta clé API gratuite pour analyser les photos')}
- modal(`<h2>Analyse du repas</h2><div class="row" style="padding:10px 0"><span class="spin" style="color:var(--hl)"></span><b>Analyse en cours…</b></div>`);
- try{const b64=await resizeImg(f,768);const r=await analyzeMeal(b64);
-  if(!$('#modal'))return;
-  if(!r.items.length){closeModal();return toast('Aucun aliment reconnu sur la photo. Réessaie ou ajoute les aliments à la main.',4000)}
-  mealEditor({title:'Aliments détectés',items:r.items,mealName:defaultMeal(),ti:r.title,onSave:(n,it,ti)=>addMeal(cur,n,it,ti)});
- }catch(err){closeModal();if(err.key)openSettings();toast(err.message||'L’analyse n’a pas pu aboutir.',4000)}}
+/* ---- Écran du repas (photo, aliments, jour, type) ---- */
+let D=null,photoReplace=false;
+function openMealScreen(d={}){D={id:null,date:cur,orig:null,name:defaultMeal(),ti:'',items:[],est:false,photo:null,analyzing:false,err:null,keyErr:false,b64:null,...d};
+ modal('<div id="ms" style="display:flex;flex-direction:column;gap:12px"></div>');drawMeal()}
+function openMealAt(k,id){const m=(S.days[k]?.meals||[]).find(x=>x.id===id);if(!m)return;
+ openMealScreen({id,date:k,orig:k,name:m.name,ti:m.ti||'',items:m.items.map(i=>({dn:1,pw:0,...i})),est:!!m.est});
+ if(m.ph)photoGet(id).then(p=>{if(D&&D.id===id&&p){D.photo=p;drawMeal()}})}
+function openMeal(i){const m=day(cur).meals[i];if(m)openMealAt(cur,m.id)}
+function frow(it,i){const det=macroLine(it.p,it.g,it.l,it.creatine),rec=isRec(it.nom);
+ return`<div class="row" style="min-height:52px;padding:4px 0;border-top:1px solid var(--line)" data-i="${i}">
+  <div class="grow" style="cursor:pointer" data-ed="${i}"><div style="font-size:14px">${esc(it.nom)}</div>${det?`<div class="mut ell" style="font-size:11px" data-det>${det}</div>`:''}
+   <button class="lnk" data-st="${i}" style="padding:4px 2px;font-size:11px;white-space:nowrap;font-weight:${rec?600:400};color:${rec?'var(--ink)':'var(--mut)'};display:flex;gap:4px;align-items:center"><span style="color:${rec?'var(--honey)':'var(--mut)'}">${ico('star',14)}</span>${rec?'Récurrent':'Marquer comme récurrent'}</button></div>
+  <div class="row" style="width:84px;height:36px;border-radius:12px;background:var(--soft);padding:0 8px;gap:2px"><input data-q="${i}" inputmode="decimal" value="${fQty(it.qte)}" style="border:0;background:none;padding:0;text-align:right;font-size:13px;min-width:0"><span class="mut" style="font-size:13px">${it.unite}</span></div>
+  <b style="width:66px;text-align:right;font-size:13px" data-k>${fInt(it.kcal)} kcal</b>
+  <button class="rbtn t" data-ed="${i}" aria-label="Modifier ${esc(it.nom)}">${ico('edit',16)}</button></div>`}
+function drawMeal(){const box=$('#ms');if(!box||!D)return;const tot=sumOf(D.items,'kcal'),ml=macroLine(sumOf(D.items,'p'),sumOf(D.items,'g'),sumOf(D.items,'l'),sumOf(D.items,'creatine'));
+ box.innerHTML=`<div class="row"><button class="rbtn t" onclick="closeModal()" aria-label="Retour">${ico('back',22,2)}</button><h2 class="grow">${D.id?'Modifier le repas':'Votre repas'}</h2></div>
+ <div class="row" style="gap:12px;align-items:stretch">
+  <div id="msPh" style="width:132px;height:132px;flex:none;border-radius:24px;overflow:hidden;position:relative;background:${S.settings.dark?'var(--soft)':'#DCE2CC'};display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mut)">
+   ${D.photo?`<img src="${D.photo}" alt="Photo du repas" style="width:100%;height:100%;object-fit:cover">${D.analyzing?'':`<span style="position:absolute;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center">${ico('camera',16)}</span>`}`
+   :`<div style="text-align:center;font-size:12px">${ico(D.analyzing?'image':'camera',26)}<div>${D.analyzing?'Photo':'Ajouter une photo'}</div></div>`}</div>
+  <div class="grow" style="height:132px;border-radius:24px;background:var(--acc);color:#fff;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between">
+   <span style="align-self:flex-start;background:var(--honey);color:var(--inkd);font-size:11px;font-weight:600;letter-spacing:.5px;padding:3px 8px;border-radius:8px">${D.est?'ESTIMATION':'SAISIE MANUELLE'}</span>
+   ${D.analyzing?`<div class="row"><span class="spin" style="color:var(--honey)"></span><b>Analyse en cours…</b></div>`:`<div><b style="color:var(--honey);font-size:32px" id="msTot">${D.est?'≈ ':''}${fInt(tot)}</b> kcal</div>`}
+   <div class="onacc ell" style="font-size:12px" id="msMl">${ml}</div></div></div>
+ ${D.err?`<div class="card" style="background:${S.settings.dark?'var(--soft)':'#FFF3D6'};display:flex;flex-direction:column;gap:10px"><div class="row" style="align-items:flex-start">${ico('alert')}<span style="font-size:14px">${esc(D.err)}</span></div>
+  <div class="row">${D.keyErr?`<button class="pill sm" id="msKey" style="flex:1">Ajouter ma clé API</button>`:D.b64?`<button class="pill sm" id="msRetry" style="flex:1">${ico('refresh',18)}Réessayer</button>`:''}<button class="pill m sm" id="msMan" style="flex:1">Saisir à la main</button></div></div>`:''}
+ <div class="fld"><span>Nom du repas (facultatif)</span><input id="msTi" value="${esc(D.ti)}"></div>
+ <div class="row" style="position:relative;height:56px;border-radius:14px;background:var(--card);padding:0 14px;gap:12px">${ico('calendar')}<div class="grow"><div class="mut" style="font-size:11px">Jour du repas</div><b style="font-size:15px">${fmtDay(D.date)}</b></div><span class="mut" style="font-size:12px">Modifier</span>
+  <input type="date" id="msDate" max="${today()}" value="${D.date}" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%" aria-label="Jour du repas"></div>
+ ${D.id&&D.orig&&D.orig!==D.date?`<div class="mut small">Ce repas sera déplacé de « ${fmtDay(D.orig)} » vers « ${fmtDay(D.date)} ». Les totaux des deux journées seront mis à jour à l’enregistrement.</div>`:''}
+ <div class="card"><div class="row" style="margin-bottom:4px"><b class="grow" style="font-size:16px">${D.est?'Aliments détectés':'Aliments'}</b><span class="mut" style="font-size:12px">Touche pour modifier</span></div>
+  <div id="msMc">${D.items.length&&!D.analyzing?mchips(D.items):''}</div>
+  ${D.analyzing?[1,2,3].map(()=>`<div style="height:34px;border-radius:10px;background:var(--soft);margin:6px 0"></div>`).join(''):''}
+  <div id="msItems">${D.items.map(frow).join('')}</div>
+  <div class="row" style="margin-top:8px"><button class="pill s sm" id="msAdd" style="flex:1.4;height:44px;border-radius:14px;font-size:13px">${ico('plus',16,2)}Ajouter un aliment</button>
+   ${recList().length?`<button class="pill s sm" id="msRec" style="flex:1;height:44px;border-radius:14px;font-size:13px">${ico('star',16)}Récurrents</button>`:''}</div></div>
+ ${chipsHtml('msType',MEALS.map(m=>[m,MEAL_SHORT[m]]),D.name)}
+ ${disc()}
+ ${D.id?`<button class="lnk" id="msDel" style="align-self:center;color:var(--mut);display:flex;gap:6px;align-items:center">${ico('trash',16)}Supprimer ce repas</button>`:''}
+ <div style="position:sticky;bottom:calc(-1 * max(18px,env(safe-area-inset-bottom)));background:var(--bg);margin:0 -18px;padding:10px 18px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line)">
+  <button class="pill" id="msSave" ${D.items.length&&!D.analyzing?'':'disabled'}>${ico('check',20,2.2)}Enregistrer le repas</button></div>`;
+ bindChips('msType',v=>D.name=v);
+ $('#msTi').oninput=e=>D.ti=e.target.value;
+ $('#msDate').onchange=e=>{const v=e.target.value;if(v&&v<=today()){D.date=v;drawMeal()}};
+ $('#msPh').onclick=()=>{if(!D.analyzing)photoMenu()};
+ if($('#msKey'))$('#msKey').onclick=()=>openSettings();
+ if($('#msRetry'))$('#msRetry').onclick=()=>runAnalysis();
+ if($('#msMan'))$('#msMan').onclick=()=>{D.err=null;drawMeal();addFood()};
+ $('#msAdd').onclick=addFood;
+ if($('#msRec'))$('#msRec').onclick=()=>openRecurring(it=>{D.items.push(it);drawMeal()});
+ box.querySelectorAll('[data-ed]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('[data-st]'))return;editFood(+e.dataset.ed)});
+ box.querySelectorAll('[data-st]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const it=D.items[+b.dataset.st];if(isRec(it.nom))removeRec(it.nom);else addRec(it);drawMeal()});
+ box.querySelectorAll('[data-q]').forEach(inp=>inp.oninput=()=>{const i=+inp.dataset.q,it=D.items[i],v=num(inp.value);if(!(v>0))return;
+  scaleItem(it,v*unitFactor(it.unite,it.dn,it.pw));const row=inp.closest('[data-i]');row.querySelector('[data-k]').textContent=fInt(it.kcal)+' kcal';
+  const det=row.querySelector('[data-det]');if(det)det.textContent=macroLine(it.p,it.g,it.l,it.creatine);updTotals()});
+ if($('#msDel'))$('#msDel').onclick=()=>confirmBox('Supprimer ce repas ?','Cette action est définitive.',deleteDraft);
+ $('#msSave').onclick=saveDraft}
+function updTotals(){const t=$('#msTot');if(t)t.textContent=(D.est?'≈ ':'')+fInt(sumOf(D.items,'kcal'));
+ $('#msMl').textContent=macroLine(sumOf(D.items,'p'),sumOf(D.items,'g'),sumOf(D.items,'l'),sumOf(D.items,'creatine'));$('#msMc').innerHTML=mchips(D.items)}
+function addFood(){foodDialog(null,{onSave:it=>{D.items.push(it);drawMeal()}})}
+function editFood(i){const it=D.items[i];if(!it)return;
+ foodDialog(it,{onSave:x=>{D.items[i]=x;drawMeal()},onDelete:()=>{
+  if(D.id&&D.items.length<=1)confirmBox('Supprimer le repas ?','C’est le seul aliment de ce repas : le retirer supprime aussi le repas. Cette action est définitive.',deleteDraft);
+  else{D.items.splice(i,1);drawMeal()}}})}
+function photoMenu(){const o=overlay(`<h2>Photo du repas</h2>
+ <button class="pill sm" data-c>${ico('camera')}Prendre une photo</button><button class="pill m sm" data-g>${ico('image')}Choisir dans la galerie</button>
+ ${D.photo?`<button class="pill s sm" data-d>${ico('trash')}Supprimer la photo</button>`:''}
+ <div class="mut small">Les aliments et les calories ne sont pas recalculés : seule la photo change.</div><button class="lnk" data-x style="align-self:flex-end">Annuler</button>`);
+ o.querySelector('[data-c]').onclick=()=>{o.remove();photoReplace=true;$('#photoCam').click()};
+ o.querySelector('[data-g]').onclick=()=>{o.remove();photoReplace=true;$('#photoGal').click()};
+ if(o.querySelector('[data-d]'))o.querySelector('[data-d]').onclick=()=>{o.remove();D.photo=null;drawMeal()};
+ o.querySelector('[data-x]').onclick=()=>o.remove()}
+function saveDraft(){if(!D||!D.items.length||D.analyzing)return;const id=D.id||uid();
+ if(D.id&&D.orig){const od=S.days[D.orig];if(od)od.meals=od.meals.filter(m=>m.id!==D.id)}
+ const m={id,name:D.name,ti:D.ti.trim(),items:D.items.map(i=>({...i,gr:gramsOf(i)})),est:D.est,ph:!!D.photo};
+ day(D.date).meals.push(m);if(D.photo)photoPut(id,D.photo);else photoDel(id);
+ save();D=null;closeModal();render();toast('Repas enregistré')}
+function deleteDraft(){if(D.id){const od=S.days[D.orig];if(od)od.meals=od.meals.filter(m=>m.id!==D.id);photoDel(D.id);save()}D=null;closeModal();render()}
+
+/* ---- Photo : analyse IA (ou simple remplacement de la photo d'un repas) ---- */
+async function prepImage(f){let src;try{src=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){
+  src=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('Impossible de lire cette photo.'));i.src=URL.createObjectURL(f)})}
+ const out=(max,qual)=>{const s=Math.min(1,max/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*s);c.height=Math.round(src.height*s);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',qual)};
+ return{b64:out(768,.75).split(',')[1],thumb:out(480,.7)}}
+async function onPhoto(e){const f=e.target.files[0];e.target.value='';const repl=photoReplace;photoReplace=false;if(!f)return;
+ let img;try{img=await prepImage(f)}catch(err){return toast('Impossible de lire cette photo.')}
+ if(repl&&D&&$('#ms')){D.photo=img.thumb;drawMeal();return}
+ openMealScreen({est:true,photo:img.thumb,b64:img.b64,analyzing:true});runAnalysis()}
+async function runAnalysis(){const d=D;if(!d)return;
+ if(!S.settings.key){d.analyzing=false;d.err='Ajoute ta clé API gratuite pour analyser les photos. Tu peux aussi saisir les aliments à la main.';d.keyErr=true;return drawMeal()}
+ d.analyzing=true;d.err=null;d.keyErr=false;drawMeal();
+ try{const r=await analyzeMeal(d.b64);d.items=r.items;if(!d.ti)d.ti=r.title;if(!r.items.length)d.err='Aucun aliment reconnu sur la photo. Réessaie ou ajoute les aliments à la main.'}
+ catch(e){d.err=e.message||'L’analyse n’a pas pu aboutir.';d.keyErr=!!e.key}
+ d.analyzing=false;if(D===d)drawMeal()}
 $('#photoCam').onchange=onPhoto;$('#photoGal').onchange=onPhoto;
-async function resizeImg(file,max){let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){
-  src=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('Impossible de lire cette photo.'));i.src=URL.createObjectURL(file)})}
- const w=src.width,h=src.height,s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
- c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75).split(',')[1]}
-
-/* ---- Ajout d'un aliment (l'IA remplit selon la quantité) ---- */
-function openManual(opts={}){
- let per=null,unitTouched=false,autoPc=false,manual=false,timer=null,reqId=0;
- const meal=!opts.onAdd;
- const sub=opts.onAdd?document.createElement('div'):null;
- const html=`<h2>Ajouter un aliment</h2>
-  <div class="fld"><span>Aliment</span><input id="aNom" placeholder="ex. riz basmati cuit, banane, coca…" autocomplete="off"></div>
-  <div class="row"><div class="fld"><span>Quantité</span><input id="aQte" inputmode="decimal" value="100"></div>
-   <div class="fld" style="flex:.8"><span>Unité</span><select id="aUnit">${UNITS.map(u=>`<option value="${u}">${u} · ${UNIT_NAMES[u]}</option>`).join('')}</select></div></div>
-  <div class="row"><div class="fld"><span>Calories (kcal)</span><input id="a_kcal" inputmode="decimal"></div><div class="fld"><span>Créatine (g)</span><input id="a_creatine" inputmode="decimal"></div></div>
-  <div class="row"><div class="fld"><span>Prot. (g)</span><input id="a_p" inputmode="decimal"></div><div class="fld"><span>Gluc. (g)</span><input id="a_g" inputmode="decimal"></div><div class="fld"><span>Lip. (g)</span><input id="a_l" inputmode="decimal"></div></div>
-  <div id="aInfo" class="mut small"></div>
-  ${meal?chipsHtml('aMeal',MEALS.map(m=>[m,MEAL_SHORT[m]]),defaultMeal()):''}
-  <div class="row"><button class="pill s sm" id="aNo" style="flex:1">Annuler</button><button class="pill sm" id="aOk" style="flex:1.4">${ico('check',18,2.2)}Valider</button></div>`;
- let root;
- if(sub){sub.className='modal';sub.style.zIndex=25;sub.innerHTML=`<div class="sheet">${html}</div>`;document.body.appendChild(sub);root=sub;sub.onclick=e=>{if(e.target===sub)sub.remove()}}
- else root=modal(html);
- const q=s=>root.querySelector(s),close=()=>sub?sub.remove():closeModal();
- if(meal)bindChips('aMeal');
- const info=t=>q('#aInfo').innerHTML=t;
- const grams=()=>{const n=num(q('#aQte').value),u=q('#aUnit').value;if(!(n>0))return null;if(u==='pc'&&!(per?.u>0))return null;return n*unitFactor(u,per?.d||1,per?.u||0)};
- const calc=()=>{const g=grams();if(!per||g==null||manual)return;const f=g/100;
-  q('#a_kcal').value=r0(per.k*f);q('#a_p').value=f1(per.p*f);q('#a_g').value=f1(per.c*f);q('#a_l').value=f1(per.l*f);q('#a_creatine').value=f2(per.cr*f)};
- const doneMsg=()=>{const u=q('#aUnit').value,qt=q('#aQte').value||'0',g=grams();
-  info(manual?'Valeurs modifiées à la main.':u==='pc'&&g!=null?`${qt} pc ≈ ${fInt(g)} g (poids moyen estimé par l’IA). Les valeurs restent modifiables.`:`Calculé par l’IA pour ${qt} ${u}. Les valeurs restent modifiables.`)};
- const use=res=>{per=res;manual=false;
-  if(!unitTouched){if(res.pc&&q('#aUnit').value==='g'&&q('#aQte').value==='100'){q('#aUnit').value='pc';q('#aQte').value='1';autoPc=true}
-   else if(!res.pc&&autoPc){q('#aUnit').value='g';q('#aQte').value='100';autoPc=false}}
-  calc();doneMsg()};
- const ask=async()=>{const n=q('#aNom').value.trim();const id=++reqId;
-  if(n.length<2){per=null;info('Tape le nom de l’aliment et sa quantité : l’IA calcule les calories.');return}
-  try{const c=cachedFood(n);if(c)return use(c)}catch(e){per=null;return info(esc(e.message))}
-  if(!S.settings.key)return info('Ajoute ta clé API gratuite (réglages) pour le calcul automatique des calories.');
-  info(`<span class="row" style="gap:8px"><span class="spin s" style="color:var(--hl)"></span>Calcul des calories par l’IA…</span>`);
-  if(!manual)['kcal','p','g','l','creatine'].forEach(k=>q('#a_'+k).value='');
-  try{const r=await estimateFood(n);if(id===reqId&&root.isConnected)use(r)}
-  catch(e){if(id!==reqId||!root.isConnected)return;per=null;
-   if(/non reconnu/.test(e.message))info(esc(e.message));else{info(`${esc(e.message)} <button class="lnk" id="aRe">Réessayer</button>`);q('#aRe').onclick=ask}}};
- info(S.settings.key?'Tape le nom de l’aliment et sa quantité : l’IA calcule les calories.':'Sans clé API, saisis les valeurs à la main.');
- q('#aNom').oninput=()=>{clearTimeout(timer);timer=setTimeout(ask,350)};
- q('#aQte').oninput=()=>{calc();if(per)doneMsg()};
- q('#aUnit').onchange=()=>{const u=q('#aUnit').value,c=num(q('#aQte').value);unitTouched=true;autoPc=false;
-  if(u==='pc'&&!(c>0&&c<10))q('#aQte').value='1';else if(u!=='pc'&&c>0&&c<10&&q('#aUnit')._prev==='pc')q('#aQte').value='100';q('#aUnit')._prev=u;calc();if(per)doneMsg()};
- q('#aUnit')._prev='g';
- ['kcal','p','g','l','creatine'].forEach(k=>q('#a_'+k).oninput=()=>{manual=true;if(per)doneMsg()});
- q('#aNo').onclick=close;
- q('#aOk').onclick=()=>{const n=q('#aNom').value.trim();if(!n)return toast('Indique un aliment');const u=q('#aUnit').value;
-  let g=grams();if(g==null){const c=num(q('#aQte').value);if(!(c>0))return toast('Indique une quantité');g=u==='pc'?c*100:c}
-  const it={nom:cap(n),qte:num(q('#aQte').value),unite:u,gr:g,dn:per?.d||1,pw:u==='pc'?(per?.u||100):(per?.u||0),
-   kcal:num(q('#a_kcal').value),p:num(q('#a_p').value),g:num(q('#a_g').value),l:num(q('#a_l').value),creatine:num(q('#a_creatine').value)};
-  if(opts.onAdd){opts.onAdd(it);close()}else{addMeal(cur,q('#aMeal').dataset.v,[it]);closeModal();toast('Aliment ajouté')}};
- warmUp();setTimeout(()=>q('#aNom')?.focus(),100);
-}
 
 /* ---- Saisies oubliées ---- */
 function openForgotten(){
@@ -707,20 +811,11 @@ function openForgotten(){
     out.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{reps.splice(+b.dataset.dm,1);draw()});
     out.querySelectorAll('[data-e]').forEach(el=>el.onclick=()=>{const[mi,ii]=el.dataset.e.split(':').map(Number);const r=reps[mi];
      mealEditorInline(r,ii,draw)});
-    const sv=$('#fSave');if(sv)sv.onclick=()=>{const d=day(k0);valid.forEach(r=>d.meals.push({id:uid(),name:r.name,ti:r.ti,items:r.items}));save();closeModal();render();toast(valid.length>1?`${valid.length} repas ajoutés`:'Repas ajouté')}};
+    const sv=$('#fSave');if(sv)sv.onclick=()=>{const d=day(k0);valid.forEach(r=>d.meals.push({id:uid(),name:r.name,ti:r.ti,items:r.items,est:true}));save();closeModal();render();toast(valid.length>1?`${valid.length} repas ajoutés`:'Repas ajouté')}};
    draw();
   }catch(e){out.innerHTML=`<div class="err">${esc(e.message||'L’analyse n’a pas pu aboutir.')}</div>`}finally{const g=$('#fGo');if(g){g.disabled=false;g.innerHTML=ico('check',18,2.2)+'Recommencer'}}};
 }
-/** Correction rapide d'un aliment proposé (quantité, calories) ou retrait. */
-function mealEditorInline(r,ii,done){const it=r.items[ii];const o=document.createElement('div');o.className='modal';o.style.zIndex=25;
- o.innerHTML=`<div class="sheet"><h2>${esc(it.nom)}</h2><div class="row"><div class="fld"><span>Quantité (${it.unite})</span><input id="iQ" inputmode="decimal" value="${fQty(it.qte)}"></div><div class="fld"><span>Calories</span><input id="iK" inputmode="decimal" value="${r0(it.kcal)}"></div></div>
- <div class="mut small">Changer la quantité recalcule les calories et les macros.</div>
- <div class="row"><button class="pill s sm" id="iDel" style="flex:1">${ico('trash',18)}Retirer</button><button class="pill sm" id="iOk" style="flex:1.4">${ico('check',18,2.2)}Valider</button></div></div>`;
- document.body.appendChild(o);o.onclick=e=>{if(e.target===o)o.remove()};
- const qI=o.querySelector('#iQ'),kI=o.querySelector('#iK');let kTouched=false;kI.oninput=()=>kTouched=true;
- qI.oninput=()=>{const nq=num(qI.value);if(nq>0&&!kTouched)kI.value=r0(it.kcal*nq/(+it.qte||1))};
- o.querySelector('#iDel').onclick=()=>{r.items.splice(ii,1);o.remove();done()};
- o.querySelector('#iOk').onclick=()=>{const nq=num(qI.value);if(nq>0&&nq!==+it.qte)scaleItem(it,nq*unitFactor(it.unite,it.dn,it.pw));if(kTouched)it.kcal=num(kI.value);o.remove();done()}}
+function mealEditorInline(r,ii,done){foodDialog(r.items[ii],{onSave:x=>{r.items[ii]=x;done()},onDelete:()=>{r.items.splice(ii,1);done()}})}
 
 /* ---- Activité (remplace Health Connect) ---- */
 function openActivity(){const d=day(cur);let sp=d.sport.map(s=>({...s}));const w=lastWeight(cur)||70;
@@ -749,6 +844,15 @@ function openWeight(){const w=S.weights.find(x=>x.date===cur);
  $('#wOk').onclick=()=>{const kg=r1(num($('#wKg').value));if(!(kg>=25&&kg<=350))return toast('Poids invalide');S.weights=S.weights.filter(x=>x.date!==cur);S.weights.push({date:cur,kg});save();closeModal();render()};
  if(w)$('#wDel').onclick=()=>{S.weights=S.weights.filter(x=>x.date!==cur);save();closeModal();render()}}
 
+/* ---- Journal ---- */
+function renderJournal(){const ks=Object.keys(S.days).filter(k=>S.days[k].meals.length).sort().reverse();
+ $('#view').innerHTML=`<div class="row"><button class="rbtn" onclick="openSettings()" aria-label="Réglages">${ico('settings',22)}</button><div class="h-title">Journal</div><button class="rbtn" onclick="cur=today();openMealScreen()" aria-label="Ajouter un repas">${ico('plus',22,2)}</button></div>
+ ${ks.length?'':`<div class="card"><b>Aucun repas enregistré pour l’instant.</b><div class="mut" style="margin-top:4px">Photographie ton prochain repas depuis l’accueil, ou ajoute-le à la main avec le bouton +.</div></div>`}
+ ${ks.map(k=>{const ms=S.days[k].meals.slice().sort((a,b)=>MEALS.indexOf(a.name)-MEALS.indexOf(b.name)),t=ms.reduce((a,m)=>a+mealKcal(m),0),g=goal(k),over=t>g;
+  return`<div class="card"><div class="row"><b class="grow" style="font-size:16px">${fmtDay(k)}</b><span style="font-size:13px;${over?'background:var(--coral);color:var(--inkd);border-radius:8px;padding:2px 6px':'color:var(--mut)'}">${fInt(t)} / ${fInt(g)} kcal</span></div>
+  ${ms.map(m=>`<div class="meal" data-k="${k}" data-id="${m.id}"><span class="dot" style="background:${m.est?'var(--honey)':'var(--matcha)'}"></span><div class="grow" style="min-width:0"><div class="mut" style="font-size:12px">${esc(m.name)}${m.est?' · estimé':''}</div><div class="ell" style="font-size:14px">${esc(mealTitle(m))}</div></div><b style="font-size:14px">${fInt(mealKcal(m))} kcal</b></div>`).join('')}</div>`}).join('')}`;
+ document.querySelectorAll('.meal[data-id]').forEach(e=>e.onclick=()=>openMealAt(e.dataset.k,e.dataset.id))}
+
 /* ---- Courbes ---- */
 let chartRange=30;
 function niceBounds(v,minSpan){let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<minSpan){const m=(hi+lo)/2;lo=m-minSpan/2;hi=m+minSpan/2}const p=(hi-lo)*.1;return[Math.floor(lo-p),Math.ceil(hi+p)]}
@@ -773,7 +877,7 @@ function renderCharts(){const to=today(),from=addDays(to,-chartRange+1);
  const avg=rows.length?rows.reduce((a,r)=>a+r.c,0)/rows.length:0,vise=S.profile.vise>0?S.profile.vise:null,hideW=S.settings.hideWeight&&!revealW;
  const delta=w.length>=2?w[w.length-1].y-w[0].y:0;
  $('#view').innerHTML=header('Courbes')+`
- <div class="chips">${[[7,'7 jours'],[30,'1 mois'],[90,'3 mois'],[180,'6 mois']].map(([n,t])=>`<button class="chip ${n===chartRange?'on':''}" onclick="chartRange=${n};render()">${t}</button>`).join('')}</div>
+ <div class="chips">${[[7,'7 jours'],[30,'1 mois'],[90,'3 mois'],[180,'6 mois'],[365,'1 an']].map(([n,t])=>`<button class="chip ${n===chartRange?'on':''}" onclick="chartRange=${n};render()">${t}</button>`).join('')}</div>
  <div class="card">${hideW?`<div class="row mut" style="cursor:pointer" onclick="revealW=true;render()">${ico('eyeoff',16)}Poids masqué : touche pour afficher</div>`:`
   <div class="row" style="align-items:flex-end"><div class="grow"><div class="mut">Poids</div><b style="font-size:24px">${w.length?f1(w[w.length-1].y)+' kg':'–'}</b></div>
    ${w.length>=2?`<span class="mut" style="padding-bottom:4px">${delta>0?'+':delta<0?'−':''}${f1(Math.abs(delta))} kg sur la période</span>`:''}<button class="rbtn sm" onclick="cur=today();openWeight()" aria-label="Saisir mon poids">${ico('plus',16,2)}</button></div>
@@ -922,14 +1026,15 @@ function openSettings(){const s=S.settings;
   <label class="tg"><span class="grow">Mode sombre</span><span class="sx"><input type="checkbox" id="sDark" ${s.dark?'checked':''}><i></i></span></label></div>
  <div class="card"><div class="row">${ico('eyeoff')}<b>Confidentialité</b></div>
   <label class="tg"><span class="grow">Afficher mon poids sur l’accueil<br><span class="mut small">Désactivé : le poids est masqué (touche la tuile pour le voir).</span></span><span class="sx"><input type="checkbox" id="sShowW" ${s.hideWeight?'':'checked'}><i></i></span></label></div>
+ <div class="card"><b>Valeurs affichées sur les repas</b><div class="mut small" style="margin:4px 0">Affichées sur la page « Aliments détectés » après une photo.</div><label class="tg"><span class="grow">Protéines</span><span class="sx"><input type="checkbox" data-sh="p" ${SHOW().p?'checked':''}><i></i></span></label><label class="tg"><span class="grow">Glucides</span><span class="sx"><input type="checkbox" data-sh="g" ${SHOW().g?'checked':''}><i></i></span></label><label class="tg"><span class="grow">Lipides</span><span class="sx"><input type="checkbox" data-sh="l" ${SHOW().l?'checked':''}><i></i></span></label><label class="tg"><span class="grow">Créatine<br><span class="mut small">Estimée par l’IA (viandes, poissons…).</span></span><span class="sx"><input type="checkbox" data-sh="cr" ${SHOW().cr?'checked':''}><i></i></span></label></div>
  <div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row">${ico('save')}<b>Sauvegarde</b></div>
-  <div class="mut small">Tes données sont stockées dans ce navigateur. Vider les données du navigateur les efface : exporte-les régulièrement.</div>
+  <div class="mut small">Tes données sont stockées dans ce navigateur. Vider les données du navigateur les efface : exporte-les régulièrement (les photos des repas ne sont pas incluses dans la sauvegarde).</div>
   <div class="row"><button class="pill s sm" id="exp" style="flex:1">Exporter</button><button class="pill s sm" id="imp" style="flex:1">Importer</button></div>
   <button class="lnk" id="wipe" style="color:#B5523B">Tout effacer</button></div>
  <button class="pill" id="sOk">${ico('check',20,2.2)}Enregistrer</button>
  <div class="card mut small">Sont envoyés à Google Gemini uniquement : les photos analysées, les textes de « Saisies oubliées », le résumé de tes données quand tu demandes des conseils, et tes questions à l’aide.</div>
  ${disc('Fitme donne des estimations et ne remplace en aucun cas l’avis d’un médecin ou d’un diététicien.')}
- <div class="mut small" style="text-align:center">Fitme web v1.2</div>`);
+ <div class="mut small" style="text-align:center">Fitme web v1.3</div>`);
  bindProfile();
  let acc=s.accent;
  document.querySelectorAll('.sw').forEach(e=>e.onclick=()=>{acc=+e.dataset.i;document.querySelectorAll('.sw').forEach(x=>{const on=x===e;x.classList.toggle('on',on);x.innerHTML=on?ico('check',18,2.2):''});
@@ -943,8 +1048,8 @@ function openSettings(){const s=S.settings;
    else $('#kRes').textContent='La clé ne fonctionne pas. Vérifie-la ou recrées-en une.'}catch(e){$('#kRes').textContent='Pas de connexion internet.'}};
  $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,settings:{...S.settings,key:''}},null,1)],{type:'application/json'}));a.download='fitme-sauvegarde-'+today()+'.json';a.click()};
  $('#imp').onclick=()=>$('#importIn').click();
- $('#wipe').onclick=()=>confirmBox('Tout effacer ?','Toutes tes données Fitme de ce navigateur seront supprimées. C’est définitif.',()=>{localStorage.removeItem(KEY);S=load();cur=today();closeModal();render()},'Tout effacer');
- $('#sOk').onclick=()=>{const k=$('#kVal').value.trim();if(k!==s.key)S.models=null;s.key=k;s.accent=acc;s.dark=$('#sDark').checked;s.hideWeight=!$('#sShowW').checked;
+ $('#wipe').onclick=()=>confirmBox('Tout effacer ?','Toutes tes données Fitme de ce navigateur seront supprimées. C’est définitif.',()=>{localStorage.removeItem(KEY);try{indexedDB.deleteDatabase('fitme-photos')}catch(e){}PH.db=null;PH.mem={};S=load();cur=today();closeModal();render()},'Tout effacer');
+ $('#sOk').onclick=()=>{const k=$('#kVal').value.trim();if(k!==s.key)S.models=null;s.key=k;s.accent=acc;s.dark=$('#sDark').checked;s.hideWeight=!$('#sShowW').checked;document.querySelectorAll('[data-sh]').forEach(x=>SHOW()[x.dataset.sh]=x.checked);
   const np=readProfile();if(S.profile&&np.poids!==S.profile.poids){S.weights=S.weights.filter(x=>x.date!==today());S.weights.push({date:today(),kg:np.poids})}
   S.profile=np;save();closeModal();warmUp();render();toast('Réglages enregistrés')};
 }

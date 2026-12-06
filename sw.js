@@ -1,5 +1,5 @@
 // Fitme : fonctionne hors ligne (l'IA, elle, a besoin d'internet).
-const CACHE = 'fitme-v1.2';
+const CACHE = 'fitme-v1.3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
