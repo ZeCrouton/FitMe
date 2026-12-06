@@ -256,8 +256,9 @@ async function candidates(lite){const k=S.settings.key;if(!k)throw new AiErr('Au
  const all=order(await listModels(),lite),now=Date.now();return[...all.filter(m=>(cooldown[m]||0)<=now),...all.filter(m=>(cooldown[m]||0)>now)]}
 function onQuota(m,txt){cooldown[m]=Date.now()+(/PerDay/i.test(txt)?6*36e5:6e4)}
 async function generate(parts,{json=true,lite=true,max=900,temp=.2,system=null,timeout=30000}={}){
- let quota=false,net=false,nf=false;
+ let quota=false,net=false,nf=false;const t0=Date.now();
  for(const m of await candidates(lite)){let think=thinkMode(m),tries=0;
+  if(Date.now()-t0>timeout*2){net=true;break}
   while(tries<2){tries++;let r,txt;
    try{r=await fetchT(`${BASE}/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.settings.key},body:body(parts,json,think,max,temp,system)},timeout);txt=await r.text()}
    catch(e){net=true;break}
@@ -547,17 +548,17 @@ function renderOnboard(){$('#view').innerHTML=`<div class="card" style="display:
  bindProfile();$('#obOk').onclick=()=>{S.profile=readProfile();S.weights.push({date:today(),kg:S.profile.poids});save();render();if(!S.settings.key)openSettings()}}
 
 /* ---- Fenêtres ---- */
-function modal(html){closeModal();const m=document.createElement('div');m.className='modal';m.id='modal';m.innerHTML=`<div class="sheet">${html}</div>`;
- m.addEventListener('click',e=>{if(e.target===m)closeModal()});document.body.appendChild(m);history.pushState({m:1},'');return m}
+function modal(html){const had=$('#modal');if(had){had.remove();stopVoice()}const m=document.createElement('div');m.className='modal';m.id='modal';m.innerHTML=`<div class="sheet">${html}</div>`;
+ m.addEventListener('click',e=>{if(e.target===m)closeModal()});document.body.appendChild(m);if(!history.state?.m)history.pushState({m:1},'');return m}
 function closeModal(fromPop){const m=$('#modal');if(m){m.remove();stopVoice();if(!fromPop&&history.state?.m)history.back()}}
 addEventListener('popstate',()=>closeModal(true));
 function confirmBox(title,text,ok,label='Supprimer'){const o=document.createElement('div');o.className='modal';o.style.zIndex=30;o.style.alignItems='center';
  o.innerHTML=`<div class="sheet" style="border-radius:28px;max-width:400px;margin:18px"><h2>${title}</h2><div style="font-size:14px">${text}</div><div class="row" style="justify-content:flex-end"><button class="lnk" data-x>Annuler</button><button class="lnk" data-ok>${label}</button></div></div>`;
  document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-ok]').onclick=()=>{o.remove();ok()};o.onclick=e=>{if(e.target===o)o.remove()}}
 function openAddChoice(){modal(`<h2>Ajouter un repas</h2>
- <button class="pill" onclick="closeModal();$('#photoCam').click()">${ico('camera')}Prendre une photo</button>
- <button class="pill m" onclick="closeModal();$('#photoGal').click()">${ico('image')}Choisir dans la galerie</button>
- <button class="pill s" onclick="closeModal();setTimeout(()=>openManual(),50)">${ico('edit')}Saisir à la main</button>`)}
+ <button class="pill" onclick="closeModal(true);$('#photoCam').click()">${ico('camera')}Prendre une photo</button>
+ <button class="pill m" onclick="closeModal(true);$('#photoGal').click()">${ico('image')}Choisir dans la galerie</button>
+ <button class="pill s" onclick="openManual()">${ico('edit')}Saisir à la main</button>`)}
 
 /* ---- Éditeur de repas ---- */
 const mchips=items=>{const s=k=>items.reduce((a,i)=>a+(+i[k]||0),0),cr=s('creatine');
@@ -928,7 +929,7 @@ function openSettings(){const s=S.settings;
  <button class="pill" id="sOk">${ico('check',20,2.2)}Enregistrer</button>
  <div class="card mut small">Sont envoyés à Google Gemini uniquement : les photos analysées, les textes de « Saisies oubliées », le résumé de tes données quand tu demandes des conseils, et tes questions à l’aide.</div>
  ${disc('Fitme donne des estimations et ne remplace en aucun cas l’avis d’un médecin ou d’un diététicien.')}
- <div class="mut small" style="text-align:center">Fitme web v1.1</div>`);
+ <div class="mut small" style="text-align:center">Fitme web v1.2</div>`);
  bindProfile();
  let acc=s.accent;
  document.querySelectorAll('.sw').forEach(e=>e.onclick=()=>{acc=+e.dataset.i;document.querySelectorAll('.sw').forEach(x=>{const on=x===e;x.classList.toggle('on',on);x.innerHTML=on?ico('check',18,2.2):''});
