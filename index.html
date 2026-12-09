@@ -298,11 +298,17 @@ const nz=v=>{v=+v;return isFinite(v)&&v>0?v:0};
 
 /* Poids moyen d'une pièce pour les aliments courants (même table que l'APK). */
 const PIECES=[['banane',120],['pomme',150],['poire',160],['orange',180],['clémentine',70],['clementine',70],['mandarine',70],['kiwi',75],['pêche',150],['peche',150],['abricot',45],['prune',40],['œuf',60],['oeuf',60],['yaourt',125],['capsule',1],['gélule',1],['gelule',1],['comprimé',1],['comprime',1],['tranche',30],['biscuit',10],['madeleine',25],['croissant',60],['pain au chocolat',70],['barre',40],['coca',250],['cola',250],['orangina',250],['fanta',250],['sprite',250],['schweppes',250],['soda',250],['limonade',250],['jus',200],['bière',250],['biere',250],['vin',125],['champagne',125],['whisky',40],['vodka',40],['rhum',40],['gin',40],['pastis',30],['cocktail',150],['cidre',250],['canette',330]];
-function defaultPiece(name){const n=name.toLowerCase(),w=n.split(/[^\p{L}]+/u).filter(Boolean);
- const f=PIECES.find(([k])=>k.includes(' ')?n.includes(k):w.some(x=>x===k||x===k+'s'));return f?f[1]:0}
+/* Seuls les aliments de cette liste passent en « pc » : le nom doit COMMENCER par l'un d'eux
+   (« Pomme », « Jus d'orange », « Verre de vin »…). « Gnocchis », « Compote de pomme » ou « Sauce au vin » restent en g. */
+const CONTENANTS={verre:200,canette:330,dose:40,bouteille:330};
+function defaultPiece(name){const w=String(name).toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);if(!w.length)return 0;
+ const c=CONTENANTS[w[0]]||CONTENANTS[w[0].replace(/s$/,'')]||0;let i=c?1:0;if(c&&(w[1]==='de'||w[1]==='d'))i++;
+ const r=w.slice(i).join(' ');if(/^pommes? (de terre|dauphine|frite|sautée|noisette)/.test(r))return 0;
+ const f=PIECES.find(([k])=>r===k||r===k+'s'||r.startsWith(k+' ')||r.startsWith(k+'s '));
+ return c?(w[0].startsWith('canette')?330:(f?f[1]:c)):(f?f[1]:0)}
 function mkItem(o){const nom=String(o.n||'').trim();if(!nom)return null;
  const it={nom:cap(nom),gr:nz(o.g),unite:'g',kcal:Math.min(5000,nz(o.k)),p:nz(o.p),g:nz(o.c),l:nz(o.l),creatine:nz(o.cr),dn:1,pw:0};it.qte=it.gr;
- const w=(o.pw>=1&&o.pw<=3000)?+o.pw:defaultPiece(nom);
+ const b=defaultPiece(nom),w=b>0?((o.pw>=b/2&&o.pw<=b*2)?+o.pw:b):0;
  if(w>0&&it.gr>0){const n=Math.max(1,Math.round(it.gr/w));it.unite='pc';it.pw=w;scaleItem(it,n*w)}return it}
 
 async function analyzeMeal(b64){
@@ -656,8 +662,8 @@ function foodDialog(initial,{onSave,onDelete}){
   const only=!auto;
   const use=res=>{st.pieceG=res.u;if(!only){st.manual=false;st.per=res}
    if(!only&&!initial&&!st.unitTouched){const qv=q('#fdQ');
-    if(res.pc&&st.unit==='g'&&qv.value==='100'){st.unit='pc';q('#fdU').value='pc';qv.value='1';st.autoPc=true}
-    else if(!res.pc&&st.autoPc){st.unit='g';q('#fdU').value='g';qv.value='100';st.autoPc=false}}
+    if(defaultPiece(st.name)>0&&st.unit==='g'&&qv.value==='100'){st.unit='pc';q('#fdU').value='pc';qv.value='1';st.autoPc=true}
+    else if(!(defaultPiece(st.name)>0)&&st.autoPc){st.unit='g';q('#fdU').value='g';qv.value='100';st.autoPc=false}}
    st.ai='done';recalc();info()};
   let c;try{c=cachedFood(st.name)}catch(e){if(!only)st.per=null;st.ai='nf';st.msg=e.message;return info()}
   if(c)return use(c);
